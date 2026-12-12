@@ -1,0 +1,36 @@
+name: Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-apk
+        run: cargo install cargo-apk
+
+      - name: Create keystore
+        run: >
+          keytool -genkey -v -keystore $HOME/release.keystore -alias key
+          -keyalg RSA -keysize 2048 -validity 10000
+          -storepass android -keypass android -dname "CN=RustGame"
+
+      - name: Build APK
+        run: |
+          export CARGO_APK_RELEASE_KEYSTORE="$HOME/release.keystore"
+          export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
+          cargo apk build --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RustGame-apk
+          path: target/release/apk/*.apk
+          
